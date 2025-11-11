@@ -12,4 +12,5 @@ urlpatterns = [
     path('quotes/<int:quote_id>/edit-weight', views.edit_quote_weight, name='edit_quote_weight'),
     path('top', views.top_quotes, name='top_quotes'),
     path('login', views.login_view, name='login'),
+    path('profile', views.my_profile, name='my_profile'),
 ]

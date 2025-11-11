@@ -147,6 +147,11 @@ def edit_quote_weight(request, quote_id):
 
     return render(request, 'mqa/edit_weight.html', {"form": form, "quote": quote})
 
+@login_required(login_url='/login')
+def my_profile(request):
+
+    return render(request, 'mqa/profile.html', {})
+
 
 def login_view(request):
     if request.method == 'POST':
