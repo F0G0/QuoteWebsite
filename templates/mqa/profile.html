@@ -15,9 +15,6 @@
                 <th>Последний вход</th>
                 <td>{{ user.last_login }}</td>
             </tr>
-            <!--{% if user.is_superuser %}
-
-            {% endif %}-->
             <tr>
                 <th>Суперпользователь</th>
                 <td>{{ user.is_superuser }}</td>
@@ -52,5 +49,7 @@
             </tr>
         </tbody>
     </table>
+
+    <a href="{% url 'edit_profile' %}" class="btn btn-primary mt-3">Редактировать профиль</a>
 </div>
 {% endblock %}
