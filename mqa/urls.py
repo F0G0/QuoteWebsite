@@ -13,4 +13,5 @@ urlpatterns = [
     path('top', views.top_quotes, name='top_quotes'),
     path('login', views.login_view, name='login'),
     path('profile', views.my_profile, name='my_profile'),
+    path('edit-profile', views.edit_profile, name='edit_profile'),
 ]
