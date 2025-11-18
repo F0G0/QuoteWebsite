@@ -2,22 +2,56 @@
 {% block title %}All quotes{% endblock %}
 {% block content %}
     <div class="container mt-4" style="max-width: 900px;">
+
         <h3 class="mb-3">Цитаты</h3>
+
+        <!-- Панель сортировки -->
+        <form method="get" class="row g-2 mb-3 align-items-center">
+            <div class="col-auto">
+                <label for="sort" class="col-form-label">Сортировать по:</label>
+            </div>
+            <div class="col-auto">
+                <select id="sort" name="sort" class="form-select">
+                    <option value="">— по умолчанию —</option>
+                    <option value="date_desc"   {% if request.GET.sort == 'date_desc' %}selected{% endif %}>Новые сначала</option>
+                    <option value="date_asc"    {% if request.GET.sort == 'date_asc' %}selected{% endif %}>Старые сначала</option>
+                    <option value="views_desc"  {% if request.GET.sort == 'views_desc' %}selected{% endif %}>Просмотры (по убыв.)</option>
+                    <option value="views_asc"   {% if request.GET.sort == 'views_asc' %}selected{% endif %}>Просмотры (по возр.)</option>
+                    <option value="likes_desc"  {% if request.GET.sort == 'likes_desc' %}selected{% endif %}>Лайки (по убыв.)</option>
+                    <option value="likes_asc"   {% if request.GET.sort == 'likes_asc' %}selected{% endif %}>Лайки (по возр.)</option>
+                    <option value="dislikes_desc" {% if request.GET.sort == 'dislikes_desc' %}selected{% endif %}>Дизлайки (по убыв.)</option>
+                    <option value="dislikes_asc"  {% if request.GET.sort == 'dislikes_asc' %}selected{% endif %}>Дизлайки (по возр.)</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Применить</button>
+            </div>
+        </form>
+
         {% if quotes %}
             <div class="list-group">
                 {% for q in quotes %}
                     <div class="list-group-item list-group-item-action mb-3 shadow-sm">
                         <div class="d-flex w-100 justify-content-between">
-                            <h5 class="mb-1">{{ q.source_name }}{% if q.source_type %} <small class="text-muted">({{ q.get_source_type_display|default:q.source_type }})</small>{% endif %}</h5>
+                            <h5 class="mb-1">
+                                {{ q.source_name }}
+                                {% if q.source_type %}
+                                    <small class="text-muted">
+                                        ({{ q.get_source_type_display|default:q.source_type }})
+                                    </small>
+                                {% endif %}
+                            </h5>
                             <small class="text-muted">Автор: {{ q.author.username }}</small>
                         </div>
                         <p class="mb-1">{{ q.quote_content }}</p>
                         <div class="d-flex justify-content-between align-items-center small text-muted mt-2">
-                            <span>👍 {{ q.likes_count }} · 👎 {{ q.dislikes_count }}</span>
+                            <span>👍 {{ q.likes }} · 👎 {{ q.dislikes }}</span>
                             <span>
                                 Просмотров: {{ q.views }} · Вес: {{ q.weight }}
                                 {% if request.user.id == q.author_id %}
-                                    <a href="{% url 'edit_quote_weight' q.id %}" class="btn btn-sm btn-outline-primary ms-3">Изменить вес</a>
+                                    <a href="{% url 'edit_quote_weight' q.id %}" class="btn btn-sm btn-outline-primary ms-3">
+                                        Изменить вес
+                                    </a>
                                     <form method="post" action="{% url 'delete_quote' q.id %}" class="d-inline ms-3">
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
@@ -33,5 +67,3 @@
         {% endif %}
     </div>
 {% endblock %}
-
-

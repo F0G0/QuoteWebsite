@@ -2,11 +2,13 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm
 from mqa.models import Quote, Reaction
-from django.db.models import Sum, F
+from django.db.models import Sum, F, Count, Q
 import random
 from django.contrib import messages
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import authenticate, login, logout
+
+
 @login_required(login_url='/login')
 def home(request):
     if request.method == 'POST':
@@ -57,10 +59,38 @@ def home(request):
 
 @login_required(login_url='/login')
 def quotes_list(request):
+    sort = request.GET.get('sort')
+
+    # Базовый queryset с аннотациями лайков и дизлайков
     quotes = (
-        Quote.objects.select_related('author')
-        .order_by('-weight', '-views', '-update_time', '-id')
+        Quote.objects
+        .select_related('author')
+        .annotate(
+            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
+            dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
+        )
     )
+
+    if sort == 'date_desc':
+        quotes = quotes.order_by('-update_time', '-id')
+    elif sort == 'date_asc':
+        quotes = quotes.order_by('update_time', 'id')
+    elif sort == 'views_desc':
+        quotes = quotes.order_by('-views', '-update_time', '-id')
+    elif sort == 'views_asc':
+        quotes = quotes.order_by('views', '-update_time', '-id')
+    elif sort == 'likes_desc':
+        quotes = quotes.order_by('-likes', '-update_time', '-id')
+    elif sort == 'likes_asc':
+        quotes = quotes.order_by('likes', '-update_time', '-id')
+    elif sort == 'dislikes_desc':
+        quotes = quotes.order_by('-dislikes', '-update_time', '-id')
+    elif sort == 'dislikes_asc':
+        quotes = quotes.order_by('dislikes', '-update_time', '-id')
+    else:
+        # сортировка по умолчанию
+        quotes = quotes.order_by('-weight', '-views', '-update_time', '-id')
+
     return render(request, 'mqa/quotes_list.html', {"quotes": quotes})
 
 
