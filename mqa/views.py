@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 
 @login_required(login_url='/login')
@@ -84,6 +85,12 @@ def apply_quotes_sorting(queryset, sort):
 @login_required(login_url='/login')
 def quotes_list(request):
     sort = request.GET.get('sort')
+    per_page = request.GET.get('per_page') or 10
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10
+    per_page = max(1, min(per_page, 100))
 
     quotes = (
         Quote.objects
@@ -95,12 +102,37 @@ def quotes_list(request):
     )
 
     quotes = apply_quotes_sorting(quotes, sort)
-    return render(request, 'mqa/quotes_list.html', {"quotes": quotes})
+
+    paginator = Paginator(quotes, per_page)
+    page_number = request.GET.get('page')
+
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    context = {
+        "quotes": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "is_paginated": paginator.num_pages > 1,
+        "current_per_page": per_page,
+    }
+    return render(request, 'mqa/quotes_list.html', context)
 
 
 @login_required(login_url='/login')
 def user_quotes_list(request, user_id):
     sort = request.GET.get('sort')
+    per_page = request.GET.get('per_page') or 10
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10
+    per_page = max(1, min(per_page, 100))
+
     author = get_object_or_404(User, pk=user_id)
 
     quotes = (
@@ -114,25 +146,34 @@ def user_quotes_list(request, user_id):
     )
 
     quotes = apply_quotes_sorting(quotes, sort)
-    return render(request, 'mqa/quotes_list.html', {"quotes": quotes, "author": author})
+
+    paginator = Paginator(quotes, per_page)
+    page_number = request.GET.get('page')
+
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    return render(
+        request,
+        'mqa/quotes_list.html',
+        {
+            "quotes": page_obj,
+            "page_obj": page_obj,
+            "paginator": paginator,
+            "is_paginated": paginator.num_pages > 1,
+            "current_per_page": per_page,
+            "author": author,
+        },
+    )
 
 
 @login_required(login_url='/login')
 def my_quotes(request):
-    sort = request.GET.get('sort')
-
-    quotes = (
-        Quote.objects
-        .select_related('author')
-        .filter(author=request.user)
-        .annotate(
-            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
-            dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
-        )
-    )
-
-    quotes = apply_quotes_sorting(quotes, sort)
-    return render(request, 'mqa/quotes_list.html', {"quotes": quotes, "author": request.user})
+    return redirect('user_quotes_list', user_id=request.user.id)
 
 
 @login_required(login_url='/login')

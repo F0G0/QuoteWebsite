@@ -27,7 +27,7 @@
                 </li>
                 {% if user.is_authenticated %}
                 <li class="nav-item">
-                    <a class="nav-link" href="/my-quotes">Мои цитаты</a>
+                    <a class="nav-link" href="{% url 'user_quotes_list' user.id %}">Мои цитаты</a>
                 </li>
                 {% endif %}
             </ul>

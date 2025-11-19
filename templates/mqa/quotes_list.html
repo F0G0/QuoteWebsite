@@ -5,7 +5,7 @@
 
         <h3 class="mb-3">Цитаты</h3>
 
-        <!-- Панель сортировки -->
+        <!-- Панель сортировки + выбор количества на странице -->
         <form method="get" class="row g-2 mb-3 align-items-center">
             <div class="col-auto">
                 <label for="sort" class="col-form-label">Сортировать по:</label>
@@ -23,6 +23,19 @@
                     <option value="dislikes_asc"  {% if request.GET.sort == 'dislikes_asc' %}selected{% endif %}>Дизлайки (по возр.)</option>
                 </select>
             </div>
+
+            <div class="col-auto">
+                <label for="per_page" class="col-form-label">На странице:</label>
+            </div>
+            <div class="col-auto">
+                <select id="per_page" name="per_page" class="form-select form-select-sm">
+                    <option value="5"  {% if current_per_page == 5 %}selected{% endif %}>5</option>
+                    <option value="10" {% if current_per_page == 10 %}selected{% endif %}>10</option>
+                    <option value="20" {% if current_per_page == 20 %}selected{% endif %}>20</option>
+                    <option value="50" {% if current_per_page == 50 %}selected{% endif %}>50</option>
+                </select>
+            </div>
+
             <div class="col-auto">
                 <button type="submit" class="btn btn-outline-primary btn-sm">Применить</button>
             </div>
@@ -64,6 +77,44 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {% if is_paginated %}
+                <nav aria-label="Quotes pagination" class="mt-3">
+                    <ul class="pagination pagination-sm justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ page_obj.previous_page_number }}&sort={{ request.GET.sort }}&per_page={{ current_per_page }}">
+                                    Предыдущая
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Предыдущая</span>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item disabled">
+                            <span class="page-link">
+                                Стр. {{ page_obj.number }} из {{ paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ page_obj.next_page_number }}&sort={{ request.GET.sort }}&per_page={{ current_per_page }}">
+                                    Следующая
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Следующая</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
         {% else %}
             <div class="alert alert-info" role="alert">Пока нет цитат.</div>
         {% endif %}
