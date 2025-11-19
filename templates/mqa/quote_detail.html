@@ -1,0 +1,88 @@
+{% extends 'mqa/base.html' %}
+{% block title %}Цитата #{{ quote.id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 800px;">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">
+                {{ quote.source_name }}
+                {% if quote.source_type %}
+                    <small class="text-muted">
+                        ({{ quote.get_source_type_display|default:quote.source_type }})
+                    </small>
+                {% endif %}
+            </h5>
+            <h6 class="card-subtitle mb-2 text-muted">
+                Автор цитаты: {{ quote.author.username }}
+            </h6>
+
+            <p class="card-text mt-3">
+                {{ quote.quote_content }}
+            </p>
+
+            <hr>
+
+            <!-- Лайк -->
+            <form method="post" action="{% url 'quote_reaction' quote.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" name="reaction" value="like"
+                        class="btn btn-sm btn-outline-success">
+                    👍 {{ likes }}
+                </button>
+            </form>
+
+            <!-- Дизлайк -->
+            <form method="post" action="{% url 'quote_reaction' quote.id %}" class="d-inline ms-2">
+                {% csrf_token %}
+                <button type="submit" name="reaction" value="dislike"
+                        class="btn btn-sm btn-outline-danger">
+                    👎 {{ dislikes }}
+                </button>
+            </form>
+
+
+            <div class="d-flex justify-content-between align-items-center small text-muted mt-3">
+                <span>Просмотров: {{ quote.views }} · Вес: {{ quote.weight }}</span>
+
+                <span>
+                    {% if request.user.id == quote.author_id %}
+                        <!-- Изменение веса -->
+                        <a href="{% url 'edit_quote_weight' quote.id %}"
+                           class="btn btn-sm btn-outline-primary ms-2">
+                            Изменить вес
+                        </a>
+
+                        <!-- Редактирование содержимого (пока отдельного view нет, ссылка-заглушка) -->
+                        {# при появлении view для редактирования заменишь на настоящий url #}
+                        {# <a href="{% url 'edit_quote' quote.id %}" class="btn btn-sm btn-outline-secondary ms-2"> #}
+                        {#     Редактировать #}
+                        {# </a> #}
+
+                        <!-- Удаление -->
+                        <form method="post"
+                              action="{% url 'delete_quote' quote.id %}"
+                              class="d-inline ms-2">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                Удалить
+                            </button>
+                        </form>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="mt-2 small text-muted">
+                Создано: {{ quote.crete_time }}<br>
+                Обновлено: {{ quote.update_time }}
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a href="{% url 'quotes_list' %}" class="btn btn-outline-secondary btn-sm">
+            ← Ко всем цитатам
+        </a>
+    </div>
+</div>
+{% endblock %}

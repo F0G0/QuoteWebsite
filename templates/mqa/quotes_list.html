@@ -34,7 +34,9 @@
                     <div class="list-group-item list-group-item-action mb-3 shadow-sm">
                         <div class="d-flex w-100 justify-content-between">
                             <h5 class="mb-1">
-                                {{ q.source_name }}
+                                <a href="{% url 'quote_detail' q.id %}" class="text-decoration-none">
+                                    {{ q.source_name }}
+                                </a>
                                 {% if q.source_type %}
                                     <small class="text-muted">
                                         ({{ q.get_source_type_display|default:q.source_type }})
