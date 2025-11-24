@@ -1,12 +1,14 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
-from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm
+from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm, ProfileEditForm
 from mqa.models import Quote, Reaction
 from django.db.models import Sum, F
 import random
 from django.contrib import messages
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import authenticate, login, logout
+
+
 @login_required(login_url='/login')
 def home(request):
     if request.method == 'POST':
@@ -87,6 +89,7 @@ def delete_quote(request, quote_id):
         messages.success(request, 'Цитата удалена.')
     return redirect('my_quotes')
 
+
 def sign_up(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -146,6 +149,28 @@ def edit_quote_weight(request, quote_id):
         form = QuoteWeightForm(instance=quote)
 
     return render(request, 'mqa/edit_weight.html', {"form": form, "quote": quote})
+
+
+@login_required(login_url='/login')
+def my_profile(request):
+    return render(request, 'mqa/profile.html')
+
+
+@login_required(login_url='/login')
+def edit_profile(request):
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, instance=request.user)  # Bind form to current user
+        if form.is_valid():
+            try:
+                form.save()  # Saves updates to current user instance
+                messages.success(request, 'Данные успешно обновлены.')
+                return redirect('my_profile')
+            except DjangoValidationError:
+                messages.error(request, 'Возникла ошибка при сохранении новых данных профиля.')
+    else:
+        form = ProfileEditForm(instance=request.user)  # Pre-fill form with current user data
+
+    return render(request, 'mqa/profile_edit.html', {"form": form})
 
 
 def login_view(request):
