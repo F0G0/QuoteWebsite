@@ -99,3 +99,39 @@ class QuoteWeightForm(forms.ModelForm):
             raise forms.ValidationError('Вес должен быть не меньше 1.')
         return weight
 
+
+class ProfileEditForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = [
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+            # 'password1',
+            # 'password2'
+        ]
+        labels = {
+            'username': 'Имя пользователя',
+            'first_name': 'Имя',
+            'last_name': 'Фамилия',
+            'email': 'E-mail',
+            # 'password1': 'Пароль',
+            # 'password2': 'Повтор пароля'
+        }
+        help_texts = {
+            'username': 'Имя пользователя должно быть уникальным.',
+            'first_name': '',
+            'last_name': '',
+            'email': '',
+            # 'password1': 'Минимум 8 символов. Не используйте слишком простой пароль.',
+            # 'password2': 'Повторите пароль для подтверждения.'
+        }
+        widgets = {
+            'username': forms.TextInput(),
+            'first_name': forms.TextInput(),
+            'last_name': forms.TextInput(),
+            'email': forms.EmailInput(),
+            # 'password1': forms.PasswordInput(),
+            # 'password2': forms.PasswordInput()
+        }

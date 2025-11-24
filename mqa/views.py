@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
-from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm
+from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm, ProfileEditForm
 from mqa.models import Quote, Reaction
 from django.db.models import Sum, F, Count, Q
 import random
@@ -274,6 +274,25 @@ def quote_reaction(request, quote_id):
                 messages.success(request, 'Реакция сохранена.')
 
     return redirect('quote_detail', quote_id=quote_id)
+def my_profile(request):
+    return render(request, 'mqa/profile.html')
+
+
+@login_required(login_url='/login')
+def edit_profile(request):
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, instance=request.user)  # Bind form to current user
+        if form.is_valid():
+            try:
+                form.save()  # Saves updates to current user instance
+                messages.success(request, 'Данные успешно обновлены.')
+                return redirect('my_profile')
+            except DjangoValidationError:
+                messages.error(request, 'Возникла ошибка при сохранении новых данных профиля.')
+    else:
+        form = ProfileEditForm(instance=request.user)  # Pre-fill form with current user data
+
+    return render(request, 'mqa/profile_edit.html', {"form": form})
 
 
 def login_view(request):

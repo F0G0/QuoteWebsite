@@ -7,6 +7,18 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <title>{% block title %}Quote website{% endblock %}</title>
+    <style>
+        .nav-link:hover .navbar-text {
+            background-color: #fff9c4;  /* Pale yellow */
+            color: #555;                /* Medium gray */
+            cursor: pointer;
+            border-radius: 4px;         /* Rounded corners */
+            padding: 0 5px;             /* Some padding for spacing */
+            transition: background-color 0.3s ease, color 0.3s ease;  /* Smooth animation */
+        }
+
+    </style>
+
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -35,7 +47,7 @@
         <div>
             <ul class="navbar-nav">
                 {% if user.is_authenticated %}
-                    <span class="navbar-text me-3">Имя пользователя: {{ user.username }}</span>
+                    <a class="nav-link" href="/profile"><span class="navbar-text me-3">Имя пользователя: {{ user.username }}</span></a>
                     <li class="nav-item">
                         <form action="{% url 'logout' %}" method="post">
                             {% csrf_token %}
