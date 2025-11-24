@@ -2,22 +2,71 @@
 {% block title %}All quotes{% endblock %}
 {% block content %}
     <div class="container mt-4" style="max-width: 900px;">
+
         <h3 class="mb-3">Цитаты</h3>
+
+        <!-- Панель сортировки + выбор количества на странице -->
+        <form method="get" class="row g-2 mb-3 align-items-center">
+            <div class="col-auto">
+                <label for="sort" class="col-form-label">Сортировать по:</label>
+            </div>
+            <div class="col-auto">
+                <select id="sort" name="sort" class="form-select">
+                    <option value="">— по умолчанию —</option>
+                    <option value="date_desc"   {% if request.GET.sort == 'date_desc' %}selected{% endif %}>Новые сначала</option>
+                    <option value="date_asc"    {% if request.GET.sort == 'date_asc' %}selected{% endif %}>Старые сначала</option>
+                    <option value="views_desc"  {% if request.GET.sort == 'views_desc' %}selected{% endif %}>Просмотры (по убыв.)</option>
+                    <option value="views_asc"   {% if request.GET.sort == 'views_asc' %}selected{% endif %}>Просмотры (по возр.)</option>
+                    <option value="likes_desc"  {% if request.GET.sort == 'likes_desc' %}selected{% endif %}>Лайки (по убыв.)</option>
+                    <option value="likes_asc"   {% if request.GET.sort == 'likes_asc' %}selected{% endif %}>Лайки (по возр.)</option>
+                    <option value="dislikes_desc" {% if request.GET.sort == 'dislikes_desc' %}selected{% endif %}>Дизлайки (по убыв.)</option>
+                    <option value="dislikes_asc"  {% if request.GET.sort == 'dislikes_asc' %}selected{% endif %}>Дизлайки (по возр.)</option>
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <label for="per_page" class="col-form-label">На странице:</label>
+            </div>
+            <div class="col-auto">
+                <select id="per_page" name="per_page" class="form-select form-select-sm">
+                    <option value="5"  {% if current_per_page == 5 %}selected{% endif %}>5</option>
+                    <option value="10" {% if current_per_page == 10 %}selected{% endif %}>10</option>
+                    <option value="20" {% if current_per_page == 20 %}selected{% endif %}>20</option>
+                    <option value="50" {% if current_per_page == 50 %}selected{% endif %}>50</option>
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Применить</button>
+            </div>
+        </form>
+
         {% if quotes %}
             <div class="list-group">
                 {% for q in quotes %}
                     <div class="list-group-item list-group-item-action mb-3 shadow-sm">
                         <div class="d-flex w-100 justify-content-between">
-                            <h5 class="mb-1">{{ q.source_name }}{% if q.source_type %} <small class="text-muted">({{ q.get_source_type_display|default:q.source_type }})</small>{% endif %}</h5>
+                            <h5 class="mb-1">
+                                <a href="{% url 'quote_detail' q.id %}" class="text-decoration-none">
+                                    {{ q.source_name }}
+                                </a>
+                                {% if q.source_type %}
+                                    <small class="text-muted">
+                                        ({{ q.get_source_type_display|default:q.source_type }})
+                                    </small>
+                                {% endif %}
+                            </h5>
                             <small class="text-muted">Автор: {{ q.author.username }}</small>
                         </div>
                         <p class="mb-1">{{ q.quote_content }}</p>
                         <div class="d-flex justify-content-between align-items-center small text-muted mt-2">
-                            <span>👍 {{ q.likes_count }} · 👎 {{ q.dislikes_count }}</span>
+                            <span>👍 {{ q.likes }} · 👎 {{ q.dislikes }}</span>
                             <span>
                                 Просмотров: {{ q.views }} · Вес: {{ q.weight }}
                                 {% if request.user.id == q.author_id %}
-                                    <a href="{% url 'edit_quote_weight' q.id %}" class="btn btn-sm btn-outline-primary ms-3">Изменить вес</a>
+                                    <a href="{% url 'edit_quote_weight' q.id %}" class="btn btn-sm btn-outline-primary ms-3">
+                                        Изменить вес
+                                    </a>
                                     <form method="post" action="{% url 'delete_quote' q.id %}" class="d-inline ms-3">
                                         {% csrf_token %}
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
@@ -28,10 +77,46 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {% if is_paginated %}
+                <nav aria-label="Quotes pagination" class="mt-3">
+                    <ul class="pagination pagination-sm justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ page_obj.previous_page_number }}&sort={{ request.GET.sort }}&per_page={{ current_per_page }}">
+                                    Предыдущая
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Предыдущая</span>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item disabled">
+                            <span class="page-link">
+                                Стр. {{ page_obj.number }} из {{ paginator.num_pages }}
+                            </span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?page={{ page_obj.next_page_number }}&sort={{ request.GET.sort }}&per_page={{ current_per_page }}">
+                                    Следующая
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">Следующая</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
         {% else %}
             <div class="alert alert-info" role="alert">Пока нет цитат.</div>
         {% endif %}
     </div>
 {% endblock %}
-
-

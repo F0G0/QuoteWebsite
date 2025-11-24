@@ -10,32 +10,48 @@
                             <p class="mb-0">{{ q.quote_content }}</p>
                         </blockquote>
                         <figcaption class="blockquote-footer mt-2">
-                            Источник: <strong>{{ q.source_name }}</strong>
+                            Источник:
+                            <strong>
+                                <a href="{% url 'quote_detail' q.id %}" class="text-decoration-none">
+                                    {{ q.source_name }}
+                                </a>
+                            </strong>
                             {% if q.source_type %}
-                                <span class="text-muted">({{ q.get_source_type_display|default:q.source_type }})</span>
+                                <span class="text-muted">
+                                    ({{ q.get_source_type_display|default:q.source_type }})
+                                </span>
                             {% endif %}
                             <br/>
-                            Автор: <strong>{{ q.author.username }}</strong>
+                            Автор:
+                            <strong>
+                                <a href="{% url 'user_quotes_list' q.author.id %}" class="text-decoration-none">
+                                    {{ q.author.username }}
+                                </a>
+                            </strong>
                         </figcaption>
                     </figure>
                 </div>
                 <div class="card-footer d-flex justify-content-between align-items-center">
                     <div class="small text-muted">
-                        {% if q.views is not None %}<span class="me-3">Просмотров: {{ q.views }}</span>{% endif %}
-                        {% if q.weight is not None %}<span>Вес: {{ q.weight }}</span>{% endif %}
+                        {% if q.views is not None %}
+                            <span class="me-3">Просмотров: {{ q.views }}</span>
+                        {% endif %}
+                        {% if q.weight is not None %}
+                            <span>Вес: {{ q.weight }}</span>
+                        {% endif %}
                     </div>
                     <div>
-                        <form method="post" action="{% url 'home' %}" class="d-inline">
+                        <form method="post" action="{% url 'quote_reaction' q.id %}" class="d-inline">
                             {% csrf_token %}
-                            <input type="hidden" name="quote_id" value="{{ q.id }}"/>
-                            <button type="submit" name="reaction" value="like" class="btn btn-sm {% if user_reaction and user_reaction.value == 1 %}btn-success{% else %}btn-outline-success{% endif %}">
+                            <button type="submit" name="reaction" value="like"
+                                    class="btn btn-sm {% if user_reaction and user_reaction.value == 1 %}btn-success{% else %}btn-outline-success{% endif %}">
                                 👍 {{ q.likes_count }}
                             </button>
                         </form>
-                        <form method="post" action="{% url 'home' %}" class="d-inline ms-2">
+                        <form method="post" action="{% url 'quote_reaction' q.id %}" class="d-inline ms-2">
                             {% csrf_token %}
-                            <input type="hidden" name="quote_id" value="{{ q.id }}"/>
-                            <button type="submit" name="reaction" value="dislike" class="btn btn-sm {% if user_reaction and user_reaction.value == -1 %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <button type="submit" name="reaction" value="dislike"
+                                    class="btn btn-sm {% if user_reaction and user_reaction.value == -1 %}btn-danger{% else %}btn-outline-danger{% endif %}">
                                 👎 {{ q.dislikes_count }}
                             </button>
                         </form>

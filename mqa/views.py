@@ -2,38 +2,18 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from mqa.forms import RegisterForm, QuoteForm, QuoteWeightForm, LoginForm, ProfileEditForm
 from mqa.models import Quote, Reaction
-from django.db.models import Sum, F
+from django.db.models import Sum, F, Count, Q
 import random
 from django.contrib import messages
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 
 @login_required(login_url='/login')
 def home(request):
-    if request.method == 'POST':
-        action = request.POST.get('reaction')
-        quote_id = request.POST.get('quote_id')
-        if action in {'like', 'dislike'} and quote_id:
-            try:
-                quote = Quote.objects.get(pk=quote_id)
-            except Quote.DoesNotExist:
-                messages.error(request, 'Цитата не найдена.')
-            else:
-                desired_value = Reaction.Value.LIKE if action == 'like' else Reaction.Value.DISLIKE
-                existing = Reaction.objects.filter(user=request.user, quote=quote).first()
-                if existing and existing.value == desired_value:
-                    existing.delete()
-                    messages.success(request, 'Реакция удалена.')
-                else:
-                    Reaction.objects.update_or_create(
-                        user=request.user,
-                        quote=quote,
-                        defaults={'value': desired_value},
-                    )
-                    messages.success(request, 'Реакция сохранена.')
-        return redirect('home')
-
     weighted_quote = None
     quotes_qs = Quote.objects.all()
     total_weight = quotes_qs.aggregate(total=Sum('weight')).get('total') or 0
@@ -45,6 +25,7 @@ def home(request):
             if pick <= cumulative:
                 weighted_quote = quote
                 break
+
     if weighted_quote is not None:
         Quote.objects.filter(pk=weighted_quote.pk).update(views=F('views') + 1)
         try:
@@ -54,26 +35,145 @@ def home(request):
         user_reaction = Reaction.objects.filter(user=request.user, quote=weighted_quote).first()
     else:
         user_reaction = None
+
     return render(request, 'mqa/home.html', {'q': weighted_quote, 'user_reaction': user_reaction})
 
 
 @login_required(login_url='/login')
-def quotes_list(request):
-    quotes = (
-        Quote.objects.select_related('author')
-        .order_by('-weight', '-views', '-update_time', '-id')
+def quote_detail(request, quote_id):
+    Quote.objects.filter(pk=quote_id).update(views=F('views') + 1)
+
+    quote = get_object_or_404(
+        Quote.objects
+        .select_related('author')
+        .annotate(
+            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
+            dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
+        ),
+        pk=quote_id,
     )
-    return render(request, 'mqa/quotes_list.html', {"quotes": quotes})
+
+    context = {
+        "quote": quote,
+        "likes": quote.likes,
+        "dislikes": quote.dislikes,
+    }
+    return render(request, "mqa/quote_detail.html", context)
+
+
+def apply_quotes_sorting(queryset, sort):
+    if sort == 'date_desc':
+        return queryset.order_by('-update_time', '-id')
+    elif sort == 'date_asc':
+        return queryset.order_by('update_time', 'id')
+    elif sort == 'views_desc':
+        return queryset.order_by('-views', '-update_time', '-id')
+    elif sort == 'views_asc':
+        return queryset.order_by('views', '-update_time', '-id')
+    elif sort == 'likes_desc':
+        return queryset.order_by('-likes', '-update_time', '-id')
+    elif sort == 'likes_asc':
+        return queryset.order_by('likes', '-update_time', '-id')
+    elif sort == 'dislikes_desc':
+        return queryset.order_by('-dislikes', '-update_time', '-id')
+    elif sort == 'dislikes_asc':
+        return queryset.order_by('dislikes', '-update_time', '-id')
+    else:
+        return queryset.order_by('-weight', '-views', '-update_time', '-id')
+
+
+@login_required(login_url='/login')
+def quotes_list(request):
+    sort = request.GET.get('sort')
+    per_page = request.GET.get('per_page') or 10
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10
+    per_page = max(1, min(per_page, 100))
+
+    quotes = (
+        Quote.objects
+        .select_related('author')
+        .annotate(
+            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
+            dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
+        )
+    )
+
+    quotes = apply_quotes_sorting(quotes, sort)
+
+    paginator = Paginator(quotes, per_page)
+    page_number = request.GET.get('page')
+
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    context = {
+        "quotes": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "is_paginated": paginator.num_pages > 1,
+        "current_per_page": per_page,
+    }
+    return render(request, 'mqa/quotes_list.html', context)
+
+
+@login_required(login_url='/login')
+def user_quotes_list(request, user_id):
+    sort = request.GET.get('sort')
+    per_page = request.GET.get('per_page') or 10
+    try:
+        per_page = int(per_page)
+    except ValueError:
+        per_page = 10
+    per_page = max(1, min(per_page, 100))
+
+    author = get_object_or_404(User, pk=user_id)
+
+    quotes = (
+        Quote.objects
+        .select_related('author')
+        .filter(author=author)
+        .annotate(
+            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
+            dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
+        )
+    )
+
+    quotes = apply_quotes_sorting(quotes, sort)
+
+    paginator = Paginator(quotes, per_page)
+    page_number = request.GET.get('page')
+
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    return render(
+        request,
+        'mqa/quotes_list.html',
+        {
+            "quotes": page_obj,
+            "page_obj": page_obj,
+            "paginator": paginator,
+            "is_paginated": paginator.num_pages > 1,
+            "current_per_page": per_page,
+            "author": author,
+        },
+    )
 
 
 @login_required(login_url='/login')
 def my_quotes(request):
-    quotes = (
-        Quote.objects.select_related('author')
-        .filter(author=request.user)
-        .order_by('-update_time', '-id')
-    )
-    return render(request, 'mqa/quotes_list.html', {"quotes": quotes})
+    return redirect('user_quotes_list', user_id=request.user.id)
 
 
 @login_required(login_url='/login')
@@ -128,7 +228,7 @@ def create_quote(request):
                 return redirect('/home')
     else:
         form = QuoteForm()
-    return render(request, 'mqa/create_post.html',{"form": form})
+    return render(request, 'mqa/create_post.html', {"form": form})
 
 
 @login_required(login_url='/login')
@@ -152,6 +252,28 @@ def edit_quote_weight(request, quote_id):
 
 
 @login_required(login_url='/login')
+def quote_reaction(request, quote_id):
+    if request.method == 'POST':
+        action = request.POST.get('reaction')
+
+        if action in {'like', 'dislike'}:
+            quote = get_object_or_404(Quote, pk=quote_id)
+
+            desired_value = Reaction.Value.LIKE if action == 'like' else Reaction.Value.DISLIKE
+            existing = Reaction.objects.filter(user=request.user, quote=quote).first()
+
+            if existing and existing.value == desired_value:
+                existing.delete()
+                messages.success(request, 'Реакция удалена.')
+            else:
+                Reaction.objects.update_or_create(
+                    user=request.user,
+                    quote=quote,
+                    defaults={'value': desired_value},
+                )
+                messages.success(request, 'Реакция сохранена.')
+
+    return redirect('quote_detail', quote_id=quote_id)
 def my_profile(request):
     return render(request, 'mqa/profile.html')
 
@@ -186,7 +308,13 @@ def login_view(request):
 
 
 def top_quotes(request):
-    quotes = list(Quote.objects.select_related('author').all())
-    quotes.sort(key=lambda q: q.likes_count, reverse=True)
-    quotes = quotes[:10]
+    quotes = (
+        Quote.objects
+        .select_related('author')
+        .annotate(
+            likes=Count('reactions', filter=Q(reactions__value=Reaction.Value.LIKE)),
+        )
+        .order_by('-likes', '-views', '-update_time', '-id')[:10]
+    )
     return render(request, 'mqa/top_quotes.html', {"quotes": quotes})
+
