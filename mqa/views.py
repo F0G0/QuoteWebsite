@@ -85,6 +85,9 @@ def apply_quotes_sorting(queryset, sort):
 @login_required(login_url='/login')
 def quotes_list(request):
     sort = request.GET.get('sort')
+    # новый параметр фильтра
+    source_type = request.GET.get('source_type') or ''
+
     per_page = request.GET.get('per_page') or 10
     try:
         per_page = int(per_page)
@@ -100,6 +103,10 @@ def quotes_list(request):
             dislikes=Count('reactions', filter=Q(reactions__value=Reaction.Value.DISLIKE)),
         )
     )
+
+    # ФИЛЬТР по типу источника
+    if source_type:
+        quotes = quotes.filter(source_type=source_type)
 
     quotes = apply_quotes_sorting(quotes, sort)
 
@@ -119,8 +126,13 @@ def quotes_list(request):
         "paginator": paginator,
         "is_paginated": paginator.num_pages > 1,
         "current_per_page": per_page,
+
+        # добавляем в контекст для шаблона
+        "source_types": Quote.SourceType.choices,
+        "current_source_type": source_type,
     }
     return render(request, 'mqa/quotes_list.html', context)
+
 
 
 @login_required(login_url='/login')

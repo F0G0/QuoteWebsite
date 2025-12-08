@@ -24,6 +24,23 @@
                 </select>
             </div>
 
+                <!-- Фильтр по типу источника -->
+    <div class="col-auto">
+        <label for="source_type" class="col-form-label">Источник:</label>
+    </div>
+    <div class="col-auto">
+        <select id="source_type" name="source_type" class="form-select">
+            <option value="">Все источники</option>
+            {% for value, label in source_types %}
+                <option value="{{ value }}"
+                        {% if current_source_type == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+
             <div class="col-auto">
                 <label for="per_page" class="col-form-label">На странице:</label>
             </div>
