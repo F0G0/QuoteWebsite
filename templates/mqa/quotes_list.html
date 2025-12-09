@@ -77,7 +77,25 @@
                         </div>
                         <p class="mb-1">{{ q.quote_content }}</p>
                         <div class="d-flex justify-content-between align-items-center small text-muted mt-2">
-                            <span>👍 {{ q.likes }} · 👎 {{ q.dislikes }}</span>
+                            <span>
+    <a href="#"
+       class="text-decoration-none reaction-users-link"
+       data-reaction-users="1"
+       data-quote-id="{{ q.id }}"
+       data-reaction-type="like">
+        👍 {{ q.likes }}
+    </a>
+    &nbsp;·&nbsp;
+    <a href="#"
+       class="text-decoration-none reaction-users-link"
+       data-reaction-users="1"
+       data-quote-id="{{ q.id }}"
+       data-reaction-type="dislike">
+        👎 {{ q.dislikes }}
+    </a>
+                            </span>
+
+
                             <span>
                                 Просмотров: {{ q.views }} · Вес: {{ q.weight }}
                                 {% if request.user.id == q.author_id %}

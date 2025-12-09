@@ -10,6 +10,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import JsonResponse
 
 
 @login_required(login_url='/login')
@@ -286,6 +287,36 @@ def quote_reaction(request, quote_id):
                 messages.success(request, 'Реакция сохранена.')
 
     return redirect('quote_detail', quote_id=quote_id)
+
+def quote_reaction_users(request, quote_id, reaction_type):
+    """
+    Возвращает JSON со списком пользователей, которые поставили лайк или дизлайк.
+    reaction_type: 'like' или 'dislike'
+    """
+    if reaction_type not in ("like", "dislike"):
+        return JsonResponse({"error": "Unknown reaction type"}, status=400)
+
+    quote = get_object_or_404(Quote, pk=quote_id)
+    value = Reaction.Value.LIKE if reaction_type == "like" else Reaction.Value.DISLIKE
+
+    reactions = (
+        Reaction.objects
+        .filter(quote=quote, value=value)
+        .select_related('user')
+        .order_by('-created_at')
+    )
+
+    users = [
+        {"id": r.user_id, "username": r.user.username}
+        for r in reactions
+    ]
+
+    return JsonResponse({
+        "quote_id": quote.id,
+        "reaction_type": reaction_type,
+        "users": users,
+    })
+
 def my_profile(request):
     return render(request, 'mqa/profile.html')
 

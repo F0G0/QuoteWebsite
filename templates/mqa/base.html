@@ -79,6 +79,94 @@
 
     {% endblock %}
 </div>
+
+<!-- Modal для отображения пользователей, поставивших лайк/дизлайк -->
+<div class="modal fade" id="reactionUsersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reactionUsersModalLabel">Реакции</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="list-group" id="reactionUsersList"></ul>
+                <div class="text-muted small mt-2" id="reactionUsersEmpty" style="display:none;">
+                    Пока никто не голосовал.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('reactionUsersModal');
+    if (!modalEl || !window.bootstrap) {
+        return;
+    }
+
+    const usersListEl = document.getElementById('reactionUsersList');
+    const emptyEl = document.getElementById('reactionUsersEmpty');
+    const titleEl = document.getElementById('reactionUsersModalLabel');
+    const modal = new bootstrap.Modal(modalEl);
+
+    // Один обработчик на весь документ — удобно и чисто
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('[data-reaction-users]');
+        if (!link) {
+            return;
+        }
+        event.preventDefault();
+
+        const quoteId = link.getAttribute('data-quote-id');
+        const reactionType = link.getAttribute('data-reaction-type'); // like / dislike
+        if (!quoteId || !reactionType) {
+            return;
+        }
+
+        // Заголовок модалки
+        if (reactionType === 'like') {
+            titleEl.textContent = 'Поставили лайк';
+        } else {
+            titleEl.textContent = 'Поставили дизлайк';
+        }
+
+        usersListEl.innerHTML = '';
+        emptyEl.style.display = 'none';
+
+        fetch(`/quote/${quoteId}/reactions/${reactionType}/`)
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('HTTP error ' + response.status);
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                const users = data.users || [];
+
+                if (users.length === 0) {
+                    emptyEl.style.display = 'block';
+                } else {
+                    users.forEach(function (u) {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item';
+                        li.textContent = u.username;
+                        usersListEl.appendChild(li);
+                    });
+                }
+
+                modal.show();
+            })
+            .catch(function (error) {
+                console.error('Ошибка при загрузке списка реакций:', error);
+            });
+    });
+});
+</script>
+
+
+
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
         crossorigin="anonymous"></script>

@@ -16,6 +16,12 @@ urlpatterns = [
     path('quote/<int:quote_id>/', views.quote_detail, name='quote_detail'),
     path('quote/<int:quote_id>/reaction/', views.quote_reaction, name='quote_reaction'),
 
+    path(
+        'quote/<int:quote_id>/reactions/<str:reaction_type>/',
+        views.quote_reaction_users,
+        name='quote_reaction_users'
+    ),
+
     path('profile', views.my_profile, name='my_profile'),
     path('edit-profile', views.edit_profile, name='edit_profile'),
 ]
